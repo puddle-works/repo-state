@@ -68,6 +68,7 @@ Deno.test("run writes one result resource with the arguments it ran with", async
   const writes: Array<{ specName: string; data: Record<string, unknown> }> = [];
   const out = await model.methods.run.execute(args, {
     globalArgs: SETTINGS,
+    logger: { info: () => {} },
     writeResource: (specName, name, data) => {
       writes.push({ specName, data });
       return Promise.resolve({ name });

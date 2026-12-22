@@ -27,6 +27,28 @@ Deno.test("a command that hangs ends at its limit, even when a child of it holds
   assert(performance.now() - started < 2500);
 });
 
+Deno.test("a command that is stopped leaves none of its children running", async () => {
+  const folder = await Deno.makeTempDir();
+  try {
+    // Two children, one of which won't end when asked to.
+    const child = (name: string, first = "") =>
+      `(${first} touch ${folder}/${name}.started; sleep 2; touch ${folder}/${name}.left) &`;
+    const { failure } = await exec("git", [
+      "-c",
+      `alias.hang=!${child("plain")} ${
+        child("stubborn", "trap '' TERM;")
+      } wait`,
+      "hang",
+    ], 800);
+    assertEquals(failure, "timeout");
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    const names = [...Deno.readDirSync(folder)].map((f) => f.name).sort();
+    assertEquals(names, ["plain.started", "stubborn.started"]);
+  } finally {
+    await Deno.remove(folder, { recursive: true });
+  }
+});
+
 Deno.test("a program that isn't installed is said to be missing", async () => {
   const path = Deno.env.get("PATH")!;
   const empty = await Deno.makeTempDir();
@@ -49,6 +71,9 @@ Deno.test("git's repository variables are not passed on, and its reading setting
     GIT_INDEX_FILE: "/elsewhere",
     GIT_CONFIG_PARAMETERS: "'a.b=c'",
     GIT_SSH_COMMAND: "ssh -i k",
+    // Either would put colour codes in gh's JSON.
+    GH_FORCE_TTY: "100%",
+    CLICOLOR_FORCE: "1",
   });
   assertEquals(env, {
     HOME: "/h",
@@ -94,6 +119,13 @@ Deno.test("a login in an address is removed", () => {
         "fatal: unable to access 'https://t0k@h/a/': no, see https://x@y/z",
         "fatal: unable to access 'https://h/a/': no, see https://y/z",
       ],
+      [withLogin("u:pa/ss", "host/a"), "https://host/a"],
+      [withLogin("u:p\u0040ss/x", "host/a"), "https://host/a"],
+      [withLogin("u:pa'ss", "host/a"), "https://host/a"],
+      [withLogin("u:p?ss", "host/a"), "https://host/a"],
+      [`'${withLogin("u:pa/ss", "host/a")}': no`, "'https://host/a': no"],
+      ["https://host:8443/p@q", "https://host:8443/p@q"],
+      ["https://[::1]:8443/p@q", "https://[::1]:8443/p@q"],
       ["https://github.com/a/b?token=secret", "https://github.com/a/b"],
       ["git@github.com:a/b.git", "git@github.com:a/b.git"],
       ["mail a@b.c or https://h/p@q", "mail a@b.c or https://h/p@q"],

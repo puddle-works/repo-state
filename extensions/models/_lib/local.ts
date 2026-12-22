@@ -111,7 +111,7 @@ export async function readSubject(
 ): Promise<string> {
   const done = await exec(
     "git",
-    gitIn(path, "log", "-1", "--no-show-signature", "--format=%s", sha),
+    gitIn(path, "log", "-1", "--no-show-signature", "--format=%s", sha, "--"),
     LOCAL_MS,
   );
   return done.stdout.replace(/\n$/, "");

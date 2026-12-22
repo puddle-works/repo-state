@@ -61,12 +61,20 @@ export interface Upstream {
   label: string;
 }
 
-async function setting(path: string, name: string, exec: Exec) {
+/** A setting's values, none when it isn't set, or why git can't say. */
+async function setting(
+  path: string,
+  name: string,
+  exec: Exec,
+): Promise<string[] | { problem: string }> {
   const done = await exec(
     "git",
     gitIn(path, "config", "--get-all", name),
     LOCAL_MS,
   );
+  // git ends with 1 for a setting that isn't there.
+  if (done.code === 1) return [];
+  if (done.failure || done.code !== 0) return { problem: reasonOf(done) };
   return done.stdout.replace(/\n$/, "").split("\n");
 }
 
@@ -90,26 +98,35 @@ export async function remoteNames(path: string, exec: Exec): Promise<string[]> {
   return done.stdout.split("\n").filter((name) => name !== "");
 }
 
-/** The branch's upstream; null when it has none. `remote` is . for a local branch. */
+/**
+ * The branch's upstream; null when it has none, or why git can't say. `remote`
+ * is . for a local branch.
+ */
 export async function readUpstream(
   path: string,
   branch: string,
   exec: Exec,
-): Promise<Upstream | null> {
+): Promise<Upstream | { problem: string } | null> {
   const [remotes, refs] = await Promise.all([
     setting(path, `branch.${branch}.remote`, exec),
     setting(path, `branch.${branch}.merge`, exec),
   ]);
-  // As git reads them: the last remote, and the first branch.
-  const remote = remotes.at(-1)!;
-  const ref = refs[0];
-  if (remote === "" || ref === "") return null;
+  if ("problem" in remotes) return remotes;
+  if ("problem" in refs) return refs;
+  // As git reads them: the last remote, and the first branch, by its full name.
+  const remote = remotes.at(-1);
+  const ref = refs.at(0);
+  if (!remote || !ref || !/^(?:HEAD$|refs\/)/.test(ref)) return null;
   const name = ref.replace(/^refs\/heads\//, "");
   if (remote === ".") {
     return { remote, ref, branch: name, address: null, label: name };
   }
-  const named = await addressOf(path, remote, exec);
-  if (named !== null) {
+  // git can have settings of its own for an address, and then takes it for a
+  // remote's name too. No real name has a colon or is its own address.
+  const named = remote.includes(":")
+    ? null
+    : await addressOf(path, remote, exec);
+  if (named !== null && named !== remote) {
     return {
       remote,
       ref,
@@ -133,7 +150,7 @@ export async function readUpstream(
 export async function readStanding(
   path: string,
   { sha }: Status,
-  upstream: Upstream | null,
+  upstream: Upstream | { problem: string } | null,
   exec: Exec,
 ): Promise<Standing> {
   const standing: Standing = {
@@ -147,6 +164,9 @@ export async function readStanding(
     problem: null,
   };
   if (upstream === null) return standing;
+  if ("problem" in upstream) {
+    return { ...standing, state: "unreadable", problem: upstream.problem };
+  }
   if (upstream.remote === ".") {
     return { ...standing, problem: `only the local branch ${upstream.branch}` };
   }

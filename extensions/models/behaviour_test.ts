@@ -525,6 +525,61 @@ Deno.test("PR1-2: a branch that follows an address, not a named remote, is compa
   });
 });
 
+Deno.test("PR1-2: an address git has its own settings for is still an address, and its login is not kept", async () => {
+  await inWorld(async ({ checkout, remote }) => {
+    // git writes this down itself after a partial fetch from an address.
+    const secret = withLogin("user:hunter2", "example.invalid/a/b.git");
+    for (
+      const [address, label] of [
+        [secret, "main of https://example.invalid/a/b.git"],
+        [remote, `main of ${remote.replace(/^.*\/(?=[^/]*$)/, "~/")}`],
+      ]
+    ) {
+      await git(checkout, "config", "branch.main.remote", address);
+      await git(checkout, "config", `remote.${address}.promisor`, "true");
+      const { exec } = fake({
+        answer: (args) => args.includes("ls-remote") ? done() : undefined,
+      });
+      const s = await snapshot("widgets", exec);
+      assertEquals(s.standing?.upstream, label);
+      assertEquals(JSON.stringify(s).includes("hunter2"), false);
+    }
+  });
+});
+
+Deno.test("an upstream git itself doesn't follow is none, not a branch that is gone", async () => {
+  await inWorld(async ({ checkout }) => {
+    await git(checkout, "config", "branch.main.merge", "main");
+    assertEquals(standing(await snapshot()), "No upstream");
+  });
+});
+
+Deno.test("an upstream setting that can't be read is not taken for no upstream", async () => {
+  await inWorld(async () => {
+    const s = await snapshot(
+      "widgets",
+      fake({
+        address: GITHUB,
+        answer: (args) =>
+          args.includes("branch.main.merge")
+            ? done({ code: -1, failure: "timeout" })
+            : undefined,
+      }).exec,
+    );
+    assertEquals(s.standing?.state, "unreadable");
+    assertEquals(standing(s), "The upstream can't be read: it took too long");
+    assertEquals(s.github?.pullRequests, 1);
+  });
+});
+
+Deno.test("a file named as the head's commit doesn't hide its subject", async () => {
+  await inWorld(async ({ checkout }) => {
+    const sha = (await git(checkout, "rev-parse", "HEAD")).trim();
+    await Deno.writeTextFile(`${checkout}/${sha}`, "");
+    assertEquals((await snapshot()).head?.subject, "First commit");
+  });
+});
+
 Deno.test("the counted repository is the upstream's, else origin, else the only remote", async () => {
   await inWorld(async ({ checkout }) => {
     const addresses: Record<string, string> = {
@@ -719,14 +774,26 @@ Deno.test("counts that are unavailable say why, and the rest is answered", async
 Deno.test("each run is stored as one result", async () => {
   await inWorld(async () => {
     const written: unknown[] = [];
+    const logged: string[] = [];
     await model.methods.run.execute({ checkout: "nowhere" }, {
       globalArgs: SETTINGS,
+      logger: {
+        info: (text, values) => {
+          logged.push(
+            text.replace(/\{(\w+)\}/g, (_, name) => String(values?.[name])),
+          );
+        },
+      },
       writeResource: (specName, name, data) => {
         written.push([specName, name, data.items]);
         return Promise.resolve({ name });
       },
     });
     assertEquals(written, [["result", "result", []]]);
+    assertEquals(logged, [
+      "Reading the checkout nowhere",
+      "Stored the result: 0 snapshots",
+    ]);
     assertEquals(model.resources.result.garbageCollection, 200);
   });
 });

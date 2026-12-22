@@ -52,6 +52,7 @@ Spec: [where it was agreed](http://127.0.0.1:3002/requests/e884fd4c-35cd-45b9-9c
 You need `git` 2.45 or later. For the open counts you also need the GitHub CLI, `gh`, signed in with `gh auth login`.
 
 ```bash
+swamp extension pull @puddleworks/repo-state
 swamp model create @puddleworks/repo-state repo-state-model
 ```
 
@@ -80,6 +81,7 @@ swamp data query 'behavior("repo-state-model") && name == "result"' --select con
 - In a shallow clone the ahead and behind counts can be wrong, and the answer says so.
 - GitHub means github.com. Other hosts are compared, but not counted.
 - `git status` runs any filter the checkout is set up with, such as git-lfs, as it does when you run it.
+- With git's split index turned on, reading a checkout can renew the time of its `.git/sharedindex` file. Its content stays the same.
 - Snapshots hold file names and paths. They stay in swamp's data, which goes wherever you keep that.
 
 ### Test it
@@ -87,7 +89,7 @@ swamp data query 'behavior("repo-state-model") && name == "result"' --select con
 ```bash
 DENO=$(swamp doctor extensions --json | jq -r '.denoPath')
 $DENO check extensions/models/repo_state.ts
-$DENO test --allow-read --allow-write --allow-run=git --allow-env extensions/models/
+$DENO test --allow-read --allow-write --allow-run --allow-env extensions/models/
 ```
 
 The tests use the real `git` on throwaway repos in temporary folders, and a stand-in for `gh`.

@@ -27,7 +27,7 @@ import {
   type Upstream,
 } from "./_lib/upstream.ts";
 import { findCheckout, withTilde } from "./_lib/checkout.ts";
-import { type Exec, exec, oneLine } from "./_lib/exec.ts";
+import { type Exec, exec, oneLine, withoutLogin } from "./_lib/exec.ts";
 import {
   countOpen,
   type GitHub,
@@ -107,7 +107,7 @@ const shown = (name: string) => oneLine(withTilde(name));
 /** The line that says how the branch stands against its upstream. */
 function standingLine(standing: Standing, branch: string | null): string {
   const { state, ahead, behind, sha, problem } = standing;
-  const where = oneLine(standing.upstream ?? "") +
+  const where = oneLine(standing.upstream ?? "The upstream") +
     (standing.onGitHub ? " on GitHub" : "");
   const unsure = standing.shallow ? " (shallow clone, may be wrong)" : "";
   switch (state) {
@@ -255,7 +255,11 @@ export async function run(
     sha === null ? "" : readSubject(path, sha, using),
     readWorktrees(path, using),
     readStanding(path, status, upstream, using),
-    countsOf(path, upstream, using),
+    countsOf(
+      path,
+      upstream && "problem" in upstream ? null : upstream,
+      using,
+    ),
   ]);
   const files = [
     ...changed.map((name) => ({ name, kind: "changed" as const })),
@@ -283,6 +287,7 @@ export const behaviour = { run };
 
 interface MethodContext {
   globalArgs: GlobalArgs;
+  logger: { info: (text: string, values?: Record<string, unknown>) => void };
   writeResource: (
     specName: string,
     name: string,
@@ -311,9 +316,15 @@ export const model = {
         "For one local git checkout, answer its branch and head, whether it is clean, its worktrees, how it stands against its upstream on GitHub and its open pull request and issue counts, and keep each answer as a snapshot, without fetching, changing the checkout or calling a model.",
       arguments: RunArgsSchema,
       execute: async (args: RunArgs, context: MethodContext) => {
+        context.logger.info("Reading the checkout {checkout}", {
+          checkout: oneLine(withoutLogin(args.checkout)),
+        });
         const items = await behaviour.run(args, context.globalArgs);
         const result: Result = { args, items, ranAt: new Date().toISOString() };
         const handle = await context.writeResource("result", "result", result);
+        context.logger.info("Stored the result: {count} snapshots", {
+          count: items.length,
+        });
         return { dataHandles: [handle] };
       },
     },

@@ -96,6 +96,19 @@ Deno.test("an empty .git folder on its own is a damaged checkout too", async () 
   });
 });
 
+Deno.test("a folder that can't be opened is not said to be no checkout", async () => {
+  await inWorld(async ({ checkout }) => {
+    await Deno.chmod(checkout, 0);
+    try {
+      const found = await find("widgets");
+      assertEquals(found?.path, checkout);
+      assertEquals(found?.problem?.endsWith("Permission denied"), true);
+    } finally {
+      await Deno.chmod(checkout, 0o755);
+    }
+  });
+});
+
 Deno.test("a root that isn't a full path, or isn't there, fails and names the setting", async () => {
   await inWorld(async ({ checkout }) => {
     await assertRejects(() => find("widgets", "dev"), Error, "root");

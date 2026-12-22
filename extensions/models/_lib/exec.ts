@@ -46,12 +46,15 @@ const REPOSITORY_VARIABLES = new Set([
   "GIT_WORK_TREE",
 ]);
 
+/** Either makes gh put colour codes in its JSON. */
+const COLOUR_VARIABLES = new Set(["CLICOLOR_FORCE", "GH_FORCE_TTY"]);
+
 /** The environment a command gets: the user's, made safe for reading. */
 export function childEnv(
   user: Record<string, string>,
 ): Record<string, string> {
   const kept = Object.entries(user).filter(([name]) =>
-    !REPOSITORY_VARIABLES.has(name)
+    !REPOSITORY_VARIABLES.has(name) && !COLOUR_VARIABLES.has(name)
   );
   return {
     ...Object.fromEntries(kept),
@@ -92,6 +95,8 @@ export const exec: Exec = async (program, args, timeoutMs) => {
       stderr: "piped",
       clearEnv: true,
       env: childEnv(Deno.env.toObject()),
+      // In a process group of its own, so that its children can be stopped too.
+      detached: true,
     }).spawn();
   } catch (error) {
     if (error instanceof Deno.errors.NotFound) {
@@ -114,21 +119,24 @@ export const exec: Exec = async (program, args, timeoutMs) => {
     const [{ code }, stdout, stderr] = ended;
     return { code, stdout, stderr, failure: null };
   }
-  // A helper of the program may hold the pipes open, so they are let go of
-  // rather than waited for. SIGTERM lets git end its own helpers first.
+  // A child of the program may hold the pipes open, so they are let go of
+  // rather than waited for. The program can end before its children do, so the
+  // whole group is asked to end, and what is left of it is then made to.
   await Promise.all([out.stop(), err.stop()]);
-  stop(child, "SIGTERM");
-  const kill = setTimeout(() => stop(child, "SIGKILL"), 500);
+  stopGroup(child.pid, "SIGTERM");
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  stopGroup(child.pid, "SIGKILL");
   await child.status;
-  clearTimeout(kill);
   return { ...none, failure: "timeout" };
 };
 
-function stop(child: Deno.ChildProcess, signal: Deno.Signal): void {
+/** Signal a program started here and every child in its process group. */
+function stopGroup(pid: number, signal: Deno.Signal): void {
   try {
-    child.kill(signal);
-  } catch {
-    // It has ended by itself.
+    Deno.kill(-pid, signal);
+  } catch (error) {
+    // None of them is left.
+    if (error instanceof Deno.errors.NotCapable) throw error;
   }
 }
 
@@ -148,11 +156,15 @@ export function oneLine(text: string, limit = 200): string {
 /** Text with any login or query taken out of the addresses in it. */
 export function withoutLogin(text: string): string {
   return text.replace(
-    /([a-z][a-z0-9+.-]*:\/\/)([^\s'"<>]*)/gi,
+    /([a-z][a-z0-9+.-]*:\/\/)(\S*)/gi,
     (_whole, scheme: string, rest: string) => {
+      // A password can hold a slash that should have been escaped. So unless
+      // the first part is only a host, all up to the last @ may be a login.
       const host = rest.split("/", 1)[0];
-      return scheme + host.slice(host.lastIndexOf("@") + 1) +
-        rest.slice(host.length).replace(/\?.*$/, "");
+      const only = /^(?:\[[^\]@]*\]|[^:@]*)(?::\d*)?['">]*$/.test(host);
+      return scheme +
+        (only ? rest : rest.slice(rest.lastIndexOf("@") + 1))
+          .replace(/\?[^'">]*/, "");
     },
   );
 }

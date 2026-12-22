@@ -38,13 +38,16 @@ export function gitIn(path: string, ...args: string[]): string[] {
   return ["-C", path, "-c", "core.fsmonitor=false", ...args];
 }
 
-/** Whether something is at a path; a link counts, wherever it leads. */
-async function exists(path: string): Promise<boolean> {
+/**
+ * Whether something is, or may be, at a path: a link counts, wherever it leads,
+ * and so does a folder that can't be looked into.
+ */
+async function mayExist(path: string): Promise<boolean> {
   try {
     await Deno.lstat(path);
     return true;
-  } catch {
-    return false;
+  } catch (error) {
+    return !(error instanceof Deno.errors.NotFound);
   }
 }
 
@@ -106,7 +109,7 @@ export async function findCheckout(
   }
   // git looks for a repo in the parents too, so a damaged one of the folder's
   // own can go without a word.
-  if (!await exists(`${path}/.git`)) return null;
+  if (!await mayExist(`${path}/.git`)) return null;
   return {
     path,
     problem: asked.code === 0 ? "its .git is damaged" : reasonOf(asked),
