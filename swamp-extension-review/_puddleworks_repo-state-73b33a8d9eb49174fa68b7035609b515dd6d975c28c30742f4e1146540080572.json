@@ -1,0 +1,82 @@
+{
+  "extension": "@puddleworks/repo-state",
+  "version": "2026.12.22.1",
+  "reviewedAt": "@NOW@",
+  "dimensions": [
+    {
+      "id": "credentials-secrets",
+      "verdict": "pass",
+      "note": "Round 1's C1 and C2 are fixed: an address with its own git settings, and a password holding a slash, no longer reach the result or the answer; tried on throwaway repos against example.invalid, and the tests fail without the fixes. Contrived forms remain (D2, D3, low). The extension declares no secret of its own and uses gh's sign-in."
+    },
+    {
+      "id": "logging-quality",
+      "verdict": "pass",
+      "note": "C8 is fixed: one info line on entry and one on completion, with placeholders, seen in a real workflow run. They hold the checkout argument, put through withoutLogin and oneLine, and a count."
+    },
+    {
+      "id": "error-handling",
+      "verdict": "pass",
+      "note": "Everything is read before the one writeResource. A setting git can't read is now unreadable with a reason, not no upstream; a folder that can't be opened gives git's reason; a plain folder still gives no items. Tried without read and without enter permission."
+    },
+    {
+      "id": "testing-completeness",
+      "verdict": "pass",
+      "note": "71 of 71 pass. With each changed source file put back to round 1's, the new tests for its fixes fail and no others. C5 is a document and has no test."
+    },
+    {
+      "id": "idempotency-resilience",
+      "verdict": "pass",
+      "note": "Only reads, then writes one new version. Refs, status, index and FETCH_HEAD time unchanged after runs on both live checkouts. The split index's file time is now in README's known limits."
+    },
+    {
+      "id": "api-contracts",
+      "verdict": "pass",
+      "note": "Carried from round 1: one GraphQL query for totals, github.com named, answer checked with zod, no paging needed. New: variables that make gh colour its JSON are dropped, checked by reading and by the unit test."
+    },
+    {
+      "id": "resource-management",
+      "verdict": "pass",
+      "note": "C3 is fixed: against a silent local server round 1's code left two git processes, this code none, also through swamp's workflow and with SIGINT or SIGTERM halfway. Only the group started here is signalled. If the caller dies without waiting, the group is left (D4, low)."
+    },
+    {
+      "id": "published-surface-hygiene",
+      "verdict": "pass",
+      "note": "Searched the tracked files for home paths, the user's account name and mail address: none. README's set-up now starts with the pull (C5). The rest carried from round 1: examples use acme/widgets and the spec link is a loopback address."
+    },
+    {
+      "id": "schema-strictness",
+      "verdict": "pass",
+      "note": "Carried from round 1: plain z.object everywhere, no passthrough; every schema field is written and no other; filesLeftOut says what the cap of 50 left out. The diff changes no schema."
+    },
+    {
+      "id": "lifetime-gc",
+      "verdict": "pass",
+      "note": "Carried from round 1: one resource, lifetime infinite, 200 versions kept, as the plan and README say."
+    },
+    {
+      "id": "crud-completeness",
+      "verdict": "na",
+      "note": "Carried from round 1: one reading method; there is no resource to create, update or delete."
+    },
+    {
+      "id": "preflight-checks",
+      "verdict": "na",
+      "note": "Carried from round 1: no method changes anything outside swamp's data."
+    },
+    {
+      "id": "instance-names",
+      "verdict": "pass",
+      "note": "Carried from round 1: one spec, one instance name, one write per run."
+    },
+    {
+      "id": "data-access",
+      "verdict": "na",
+      "note": "Carried from round 1: no method reads stored data back."
+    },
+    {
+      "id": "version-upgrades",
+      "verdict": "na",
+      "note": "Carried from round 1: first version, 2026.12.22.1."
+    }
+  ]
+}

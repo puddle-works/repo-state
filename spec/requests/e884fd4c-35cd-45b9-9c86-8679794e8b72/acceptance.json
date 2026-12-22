@@ -1,0 +1,43 @@
+{
+  "criteria": [
+    {
+      "id": "AC1",
+      "tests": [
+        "AC1: the answer has the branch, head, standing, counts, files and worktrees",
+        "AC1: a clean checkout says so",
+        "both agreed phrases, with and without closing punctuation",
+        "the recipe shows the answer's text, and the agreed empty answer"
+      ]
+    },
+    {
+      "id": "AC2",
+      "tests": [
+        "AC2: a remote commit that isn't local gives no counts, and isn't fetched",
+        "AC2: a partial clone doesn't fetch the commit either"
+      ]
+    },
+    {
+      "id": "AC3",
+      "tests": [
+        "AC3: a branch with no upstream is reported as having none",
+        "AC3: an upstream that is a local branch is none on GitHub",
+        "an upstream git itself doesn't follow is none, not a branch that is gone"
+      ]
+    },
+    {
+      "id": "AC4",
+      "tests": [
+        "AC4: anything else is not a checkout",
+        "AC4: a folder that isn't a checkout gives no items, so the recipe's own answer",
+        "the recipe shows the answer's text, and the agreed empty answer"
+      ]
+    },
+    {
+      "id": "AC5",
+      "tests": [
+        "AC5: a run changes nothing in the checkout, where a plain git status does",
+        "AC5: every git command is one that only reads"
+      ]
+    }
+  ]
+}
