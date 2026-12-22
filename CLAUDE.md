@@ -112,36 +112,29 @@ Anything on this list, or anything beyond the purpose above, needs a new
 spec. Do not add it here, and do not add permissions or secrets the
 settings above do not name.
 
-## Finishing the draft
+## How it is built
 
-1. Replace the `run` stub in `extensions/models/repo_state.ts` with the
-   real behaviour. Keep the argument names: the workflow and the run form
-   depend on them.
-2. Give `ResultSchema.items` the shape of the output above, and add tests for
-   the behaviour to `extensions/models/repo_state_test.ts`. Leave the
-   generated tests as they are: they stub `run`, so they keep passing. Tests
-   of the behaviour call `run` directly with working settings.
-3. If the tests need permissions (`--allow-read`, `--allow-net`, …), add the
-   same flags to the "Test it" command in `README.md` and to the test commands
-   in `.github/workflows/ci.yml`, and, if the repo has a `Makefile`, to its
-   `test` target.
-4. `deno check` and `deno test` must pass before review.
-
-A web UI is Preact rendered on the server, written with `h()` in `.ts`,
-because the swamp registry rejects `.tsx`. The Factory's viewer works this
-way.
+- `extensions/models/repo_state.ts`: the setting, the one method, what it
+  stores and the answer's text.
+- `_lib/exec.ts` runs git and gh, the only programs started here. Its
+  environment is what keeps a run from changing the checkout: don't run git any
+  other way, and give it only commands that read. A test lists them.
+- `_lib/checkout.ts` finds the checkout. One git can't read is an answer, not a
+  failed run, because a failed recipe goes to a model.
+- `_lib/local.ts` reads status, subject and worktrees; `_lib/upstream.ts` the
+  upstream; `_lib/github.ts` the open counts.
+- A remote's address can hold a login. Put it through `withoutLogin` before it
+  is shown or stored.
+- `_lib/testing.ts` makes the throwaway repos the tests use.
+- The test permissions are the same in `Makefile`, `README.md` and `ci.yml`.
 
 ## Recipe
 
-These phrases were agreed for this app:
+`workflows/workflow-repo-state-recipe.yaml`, written by hand, answers the
+phrases agreed for this app. The answer is one item's `text`, because the engine
+shows at most 20 items:
 
 - "state of builder-workbench": ~/dev/builder-workbench's branch and head, clean or which files changed, its worktrees, how it stands against GitHub, and its open PR and issue counts.
 - "state of puddleworks-desk": The same for ~/dev/puddleworks-desk.
-
-No recipe was drafted, so they don't reach it yet. The recipe's piece "checkout" is a word, and the example phrases can't show which word it is, so the pattern has to be written by hand.
-
-If the app can answer them with one method after all, write
-`workflows/workflow-repo-state-recipe.yaml` by hand, list it in `manifest.yaml` and
-label the manifest `puddlerouter-recipe`. Readiness then checks it.
 
 <!-- END puddleworks-factory app section -->

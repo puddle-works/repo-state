@@ -1,0 +1,35 @@
+id: 56154a16-1d62-4afc-9bfd-f82cee144992
+name: "@puddleworks/repo-state-recipe"
+description: "Answer the phrases agreed for repo-state."
+version: 1
+tags:
+  maxReruns: "3"
+  maxWallClock: "1m"
+  puddlerouterRecipe: '{"id":"repo-state","extension":"@puddleworks/repo-state","pattern":"^state of ([\\w.-]*[\\w-])(?: ?[?.!]+)?$","dataName":"result","inputs":{"checkout":{"capture":1,"as":"word"}},"each":{"path":"items","line":"{text}"},"template":"{lines}","empty":"That is not a git checkout.","source":{"url":"http://127.0.0.1:3002/requests/e884fd4c-35cd-45b9-9c86-8679794e8b72","version":1}}'
+
+inputs:
+  type: object
+  properties:
+    checkout:
+      type: string
+      description: "The name of a checkout's directory directly under the root folder, such as builder-workbench."
+  required:
+    - checkout
+
+jobs:
+  - name: main
+    description: "Run repo-state once for a phrase agreed for it."
+    dependsOn: []
+    weight: 0
+    steps:
+      - name: run
+        description: "One snapshot of the checkout: branch, head, standing against GitHub, open counts, changed files and worktrees."
+        dependsOn: []
+        weight: 0
+        allowFailure: false
+        task:
+          type: model_method
+          modelIdOrName: repo-state-model
+          methodName: run
+          inputs:
+            checkout: ${{ inputs.checkout }}
