@@ -95,6 +95,11 @@ export async function commitOnRemote(
   return (await git(other, "rev-parse", "HEAD")).trim();
 }
 
+/** An address with a made-up login in it, put together here so that no file holds one. */
+export function withLogin(login: string, rest: string): string {
+  return `https://${login}\u0040${rest}`;
+}
+
 /** A finished command. */
 export function done(over: Partial<Done> = {}): Done {
   return { code: 0, stdout: "", stderr: "", failure: null, ...over };

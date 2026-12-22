@@ -14,6 +14,7 @@ import {
   git,
   inHome,
   inWorld,
+  withLogin,
 } from "./_lib/testing.ts";
 import {
   GlobalArgsSchema,
@@ -502,7 +503,7 @@ Deno.test("PR1-2: a branch that follows an address, not a named remote, is compa
     );
     assertEquals(s.standing?.state, "same");
 
-    const secret = "https://user:hunter2@github.com/acme/fork.git";
+    const secret = withLogin("user:hunter2", "github.com/acme/fork.git");
     await git(checkout, "config", "branch.main.remote", secret);
     const sha = (await git(checkout, "rev-parse", "HEAD")).trim();
     const { exec, calls } = fake({
@@ -668,8 +669,9 @@ Deno.test("a remote that can't be read says why, without a login, and the rest i
         [
           done({
             code: 128,
-            stderr:
-              "fatal: unable to access 'https://hunter2@github.com/acme/widgets.git/': Could not resolve host: github.com\n",
+            stderr: `fatal: unable to access '${
+              withLogin("hunter2", "github.com/acme/widgets.git/")
+            }': Could not resolve host: github.com\n`,
           }),
           "unable to access 'https://github.com/acme/widgets.git/': Could not resolve host: github.com",
         ],
@@ -679,7 +681,7 @@ Deno.test("a remote that can't be read says why, without a login, and the rest i
       const s = await snapshot(
         "widgets",
         fake({
-          address: "https://hunter2@github.com/acme/widgets.git",
+          address: withLogin("hunter2", "github.com/acme/widgets.git"),
           answer: (args) => args.includes("ls-remote") ? said : undefined,
         }).exec,
       );

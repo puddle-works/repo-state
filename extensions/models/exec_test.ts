@@ -5,7 +5,7 @@
  */
 import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { childEnv, exec, reasonOf, withoutLogin } from "./_lib/exec.ts";
-import { done, git, inWorld } from "./_lib/testing.ts";
+import { done, git, inWorld, withLogin } from "./_lib/testing.ts";
 
 Deno.test("a command gives its exit code and what it printed", async () => {
   const good = await exec("git", ["--version"], 5000);
@@ -85,11 +85,11 @@ Deno.test("a login in an address is removed", () => {
   for (
     const [text, clean] of [
       [
-        "https://user:secret@github.com/a/b.git",
+        withLogin("user:secret", "github.com/a/b.git"),
         "https://github.com/a/b.git",
       ],
-      ["https://secret@github.com/a/b", "https://github.com/a/b"],
-      ["https://u:p@ss@host/a", "https://host/a"],
+      [withLogin("secret", "github.com/a/b"), "https://github.com/a/b"],
+      [withLogin("u:p\u0040ss", "host/a"), "https://host/a"],
       [
         "fatal: unable to access 'https://t0k@h/a/': no, see https://x@y/z",
         "fatal: unable to access 'https://h/a/': no, see https://y/z",

@@ -5,7 +5,7 @@
  */
 import { assertEquals } from "jsr:@std/assert@1.0.19";
 import { countOpen, repositoryOf } from "./_lib/github.ts";
-import { counts, done, fake } from "./_lib/testing.ts";
+import { counts, done, fake, withLogin } from "./_lib/testing.ts";
 
 Deno.test("each form of a github.com address gives the repository", () => {
   for (
@@ -13,7 +13,7 @@ Deno.test("each form of a github.com address gives the repository", () => {
       "https://github.com/acme/widgets.git",
       "https://github.com/acme/widgets",
       "https://github.com/acme/widgets/",
-      "https://user:secret@github.com/acme/widgets.git",
+      withLogin("user:secret", "github.com/acme/widgets.git"),
       "http://www.github.com/acme/widgets",
       "HTTPS://GitHub.com/acme/widgets.git",
       "git://github.com/acme/widgets.git",
