@@ -1,0 +1,13 @@
+{
+  "apiVersion": "puddleworks.dev/app-definition/v1",
+  "kind": "AppDefinition",
+  "extension": "@puddleworks/repo-state",
+  "workflow": "@puddleworks/repo-state",
+  "settings": [
+    {
+      "name": "root",
+      "description": "Folder that holds the checkouts. Default ~/dev.",
+      "sensitive": false
+    }
+  ]
+}

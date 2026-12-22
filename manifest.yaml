@@ -1,0 +1,15 @@
+manifestVersion: 1
+name: "@puddleworks/repo-state"
+version: "2026.12.22.1"
+description: "For one local git checkout, answer its branch and head, whether it is clean, its worktrees, how it stands against its upstream on GitHub and its open pull request and issue counts, and keep each answer as a snapshot, without fetching, changing the checkout or calling a model."
+repository: "https://github.com/puddle-works/repo-state"
+license: MIT
+visibility: private
+additionalFiles:
+  - README.md
+  - LICENSE
+  - repo-state.app-definition.json
+models:
+  - repo_state.ts
+workflows:
+  - workflow-repo-state.yaml

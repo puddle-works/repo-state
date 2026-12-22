@@ -1,0 +1,100 @@
+{
+  "format": "puddleworks.dev/outcome-spec/v1",
+  "request": {
+    "id": "e884fd4c-35cd-45b9-9c86-8679794e8b72",
+    "title": "Repository and branch state snapshot",
+    "initialDescription": "Records local and GitHub branch existence, head SHAs, sync and cleanliness, with optional pass/fail checks.",
+    "currentProcess": "Done by hand in agent sessions, with git status, git worktree list, git log, gh pr list and gh issue list.",
+    "url": "http://127.0.0.1:3002/requests/e884fd4c-35cd-45b9-9c86-8679794e8b72"
+  },
+  "specification": {
+    "version": 1,
+    "problemStatement": "Before starting or handing over work in a repo, I check its state by hand: git status, branch, worktrees, ahead and behind origin, recent commits, open PRs and issues. I run fetch and status in several repos one after another and read it all myself.",
+    "desiredOutcome": "A swamp report or behavior, @puddleworks/repo-state, that for a local checkout answers its current branch and head, whether the tree is clean (and which files are changed or untracked), its worktrees, how it stands against its upstream on GitHub (same, ahead, behind or diverged, read without fetching), and its open PR and issue counts, and records it as a snapshot. A recipe answers \"state of builder-workbench\" without calling a model.",
+    "scope": {
+      "in": [
+        "A checkout named by its directory under a root set once (default ~/dev), or by full path when run as a method",
+        "Current branch, head SHA and subject, clean or not with changed and untracked file names (up to 50)",
+        "git worktree list",
+        "Upstream comparison using git ls-remote for the branch's remote head; ahead and behind counts when that commit is present locally, otherwise \"remote has commits not fetched\"",
+        "Open PR and issue counts for the GitHub remote, read with gh",
+        "A snapshot per run in swamp data"
+      ],
+      "out": [
+        "git fetch, pull, stash or any change to the checkout or its refs",
+        "Pass or fail rules about the state (a later revision)",
+        "Scanning every repo under the root at once (#166)"
+      ]
+    },
+    "constraints": [
+      "Changes nothing in the checkout, including its refs: it never fetches",
+      "Answered without calling any model"
+    ],
+    "assumptions": [
+      "gh is signed in; without it the PR and issue counts are reported as unavailable"
+    ],
+    "acceptanceCriteria": [
+      {
+        "id": "AC1",
+        "text": "Asked \"state of builder-workbench\", it answers ~/dev/builder-workbench's branch, head, clean or changed files, worktrees, standing against the upstream and open PR and issue counts"
+      },
+      {
+        "id": "AC2",
+        "text": "When the remote branch head is not in the local repo, it says the remote has commits not fetched instead of giving counts"
+      },
+      {
+        "id": "AC3",
+        "text": "A branch with no upstream is reported as having none"
+      },
+      {
+        "id": "AC4",
+        "text": "A directory that is not a git checkout is answered \"That is not a git checkout.\""
+      },
+      {
+        "id": "AC5",
+        "text": "The output of git for-each-ref and git status is the same before and after a run"
+      }
+    ],
+    "recipe": {
+      "examples": [
+        {
+          "phrase": "state of builder-workbench",
+          "answer": "~/dev/builder-workbench's branch and head, clean or which files changed, its worktrees, how it stands against GitHub, and its open PR and issue counts."
+        },
+        {
+          "phrase": "state of puddleworks-desk",
+          "answer": "The same for ~/dev/puddleworks-desk."
+        }
+      ],
+      "pieces": [
+        {
+          "name": "checkout",
+          "shape": "word"
+        }
+      ],
+      "whenEmpty": "That is not a git checkout.",
+      "candidateExtensions": []
+    },
+    "effects": {
+      "kind": "read",
+      "changes": []
+    }
+  },
+  "agreement": {
+    "agreedBy": {
+      "name": "owner",
+      "email": ""
+    },
+    "agreedAt": "2026-11-30T16:49:32.443Z",
+    "specHash": "761947a43e78a0075b5e13ce2becdeb1b8ba78a7c684464ab7730370f12cae36"
+  },
+  "participants": [
+    {
+      "role": "outcome_owner",
+      "name": "owner",
+      "email": ""
+    }
+  ],
+  "openQuestions": [],
+  "exportedAt": "2026-12-22T13:07:23.780Z"
+}

@@ -77,3 +77,71 @@ It holds one puddle: one extension with one bounded purpose.
 
 [adr]: https://github.com/puddle-works/puddleworks-apps/blob/main/docs/adr/ADR-004-one-repo-per-puddle.md
 [ui]: https://github.com/puddle-works/puddleworks-capture/blob/main/docs/adr/ADR-006-preact-on-the-server.md
+
+<!-- BEGIN puddleworks-factory app section -->
+# repo-state
+
+Repository and branch state snapshot. Built by puddleworks-factory from the app spec `repo-state`;
+the specification below was agreed before it was handed over.
+
+Spec: [where it was agreed](http://127.0.0.1:3002/requests/e884fd4c-35cd-45b9-9c86-8679794e8b72), version 1, hash `761947a43e78a0075b5e13ce2becdeb1b8ba78a7c684464ab7730370f12cae36`.
+
+## Bounded purpose
+
+For one local git checkout, answer its branch and head, whether it is clean, its worktrees, how it stands against its upstream on GitHub and its open pull request and issue counts, and keep each answer as a snapshot, without fetching, changing the checkout or calling a model.
+
+## Inputs (the run form)
+
+- `checkout` (string, required) — The name of a checkout's directory directly under the root folder, such as builder-workbench, or the full path of one.
+
+## Settings (set once per model instance)
+
+- `root` — Folder that holds the checkouts. Default ~/dev.
+
+## Output
+
+One snapshot per run: the checkout's path; its branch, or that no branch is checked out; the head SHA and subject; clean, or the counts and names of changed and untracked files, up to 50 names in all and how many more there are; every worktree with its branch, and whether its folder is missing; its standing against the branch's upstream on GitHub, read with git ls-remote and never fetched: same, ahead, behind or diverged with counts, "remote has commits not fetched" when that commit is not in the local repo, no upstream, or the upstream branch is no longer there; and the open pull request and issue counts read with gh, or that they are unavailable. A remote that cannot be read is reported as such and the rest is still answered. A directory that does not exist or is not the top of a git checkout is answered "That is not a git checkout."
+
+## Out of scope
+
+- git fetch, pull, stash or any change to the checkout or its refs
+- Pass or fail rules about the state (a later revision)
+- Scanning every repo under the root at once (#166)
+
+Anything on this list, or anything beyond the purpose above, needs a new
+spec. Do not add it here, and do not add permissions or secrets the
+settings above do not name.
+
+## Finishing the draft
+
+1. Replace the `run` stub in `extensions/models/repo_state.ts` with the
+   real behaviour. Keep the argument names: the workflow and the run form
+   depend on them.
+2. Give `ResultSchema.items` the shape of the output above, and add tests for
+   the behaviour to `extensions/models/repo_state_test.ts`. Leave the
+   generated tests as they are: they stub `run`, so they keep passing. Tests
+   of the behaviour call `run` directly with working settings.
+3. If the tests need permissions (`--allow-read`, `--allow-net`, …), add the
+   same flags to the "Test it" command in `README.md` and to the test commands
+   in `.github/workflows/ci.yml`, and, if the repo has a `Makefile`, to its
+   `test` target.
+4. `deno check` and `deno test` must pass before review.
+
+A web UI is Preact rendered on the server, written with `h()` in `.ts`,
+because the swamp registry rejects `.tsx`. The Factory's viewer works this
+way.
+
+## Recipe
+
+These phrases were agreed for this app:
+
+- "state of builder-workbench": ~/dev/builder-workbench's branch and head, clean or which files changed, its worktrees, how it stands against GitHub, and its open PR and issue counts.
+- "state of puddleworks-desk": The same for ~/dev/puddleworks-desk.
+
+No recipe was drafted, so they don't reach it yet. The recipe's piece "checkout" is a word, and the example phrases can't show which word it is, so the pattern has to be written by hand.
+
+If the app can answer them with one method after all, write
+`workflows/workflow-repo-state-recipe.yaml` by hand, list it in `manifest.yaml` and
+label the manifest `puddlerouter-recipe`. Readiness then checks it.
+
+<!-- END puddleworks-factory app section -->

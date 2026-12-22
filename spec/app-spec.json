@@ -1,0 +1,59 @@
+{
+  "apiVersion": "puddleworks.dev/app-spec/v1",
+  "kind": "AppSpec",
+  "name": "repo-state",
+  "title": "Repository and branch state snapshot",
+  "specification": {
+    "purpose": "For one local git checkout, answer its branch and head, whether it is clean, its worktrees, how it stands against its upstream on GitHub and its open pull request and issue counts, and keep each answer as a snapshot, without fetching, changing the checkout or calling a model.",
+    "inputs": [
+      {
+        "name": "checkout",
+        "type": "string",
+        "description": "The name of a checkout's directory directly under the root folder, such as builder-workbench, or the full path of one.",
+        "required": true
+      }
+    ],
+    "output": "One snapshot per run: the checkout's path; its branch, or that no branch is checked out; the head SHA and subject; clean, or the counts and names of changed and untracked files, up to 50 names in all and how many more there are; every worktree with its branch, and whether its folder is missing; its standing against the branch's upstream on GitHub, read with git ls-remote and never fetched: same, ahead, behind or diverged with counts, \"remote has commits not fetched\" when that commit is not in the local repo, no upstream, or the upstream branch is no longer there; and the open pull request and issue counts read with gh, or that they are unavailable. A remote that cannot be read is reported as such and the rest is still answered. A directory that does not exist or is not the top of a git checkout is answered \"That is not a git checkout.\"",
+    "outOfScope": [
+      "git fetch, pull, stash or any change to the checkout or its refs",
+      "Pass or fail rules about the state (a later revision)",
+      "Scanning every repo under the root at once (#166)"
+    ],
+    "settings": [
+      {
+        "name": "root",
+        "description": "Folder that holds the checkouts. Default ~/dev.",
+        "sensitive": false
+      }
+    ],
+    "recipe": {
+      "examples": [
+        {
+          "phrase": "state of builder-workbench",
+          "answer": "~/dev/builder-workbench's branch and head, clean or which files changed, its worktrees, how it stands against GitHub, and its open PR and issue counts."
+        },
+        {
+          "phrase": "state of puddleworks-desk",
+          "answer": "The same for ~/dev/puddleworks-desk."
+        }
+      ],
+      "pieces": [
+        {
+          "name": "checkout",
+          "shape": "word"
+        }
+      ],
+      "whenEmpty": "That is not a git checkout."
+    },
+    "recordedBy": "owner",
+    "recordedAt": "2026-11-30T16:49:32.443Z"
+  },
+  "delivery": {
+    "method": "packaged_script"
+  },
+  "source": {
+    "url": "http://127.0.0.1:3002/requests/e884fd4c-35cd-45b9-9c86-8679794e8b72",
+    "version": 1,
+    "specHash": "761947a43e78a0075b5e13ce2becdeb1b8ba78a7c684464ab7730370f12cae36"
+  }
+}

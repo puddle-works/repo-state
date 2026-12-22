@@ -1,0 +1,35 @@
+id: a7098eb6-6f9b-4591-8dce-65ce24a8eafd
+name: "@puddleworks/repo-state"
+description: "For one local git checkout, answer its branch and head, whether it is clean, its worktrees, how it stands against its upstream on GitHub and its open pull request and issue counts, and keep each answer as a snapshot, without fetching, changing the checkout or calling a model."
+version: 1
+tags:
+  puddle: "true"
+  maxReruns: "5"
+  maxWallClock: "30m"
+
+inputs:
+  type: object
+  properties:
+    checkout:
+      type: string
+      description: "The name of a checkout's directory directly under the root folder, such as builder-workbench, or the full path of one."
+  required:
+    - checkout
+
+jobs:
+  - name: main
+    description: "Run repo-state once with the user's inputs."
+    dependsOn: []
+    weight: 0
+    steps:
+      - name: run
+        description: "One snapshot per run: the checkout's path; its branch, or that no branch is checked out; the head SHA and subject; clean, or the counts and names of changed and untracked files, up to 50 names in all and how many more there are; every worktree with its branch, and whether its folder is missing; its standing against the branch's upstream on GitHub, read with git ls-remote and never fetched: same, ahead, behind or diverged with counts, \"remote has commits not fetched\" when that commit is not in the local repo, no upstream, or the upstream branch is no longer there; and the open pull request and issue counts read with gh, or that they are unavailable. A remote that cannot be read is reported as such and the rest is still answered. A directory that does not exist or is not the top of a git checkout is answered \"That is not a git checkout.\""
+        dependsOn: []
+        weight: 0
+        allowFailure: false
+        task:
+          type: model_method
+          modelIdOrName: repo-state-model
+          methodName: run
+          inputs:
+            checkout: ${{ inputs.checkout }}
