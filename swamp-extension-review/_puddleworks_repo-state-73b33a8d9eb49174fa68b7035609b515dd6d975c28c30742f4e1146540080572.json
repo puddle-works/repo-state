@@ -1,7 +1,7 @@
 {
   "extension": "@puddleworks/repo-state",
   "version": "2026.12.22.1",
-  "reviewedAt": "@NOW@",
+  "reviewedAt": "2026-12-22T14:14:17Z",
   "dimensions": [
     {
       "id": "credentials-secrets",

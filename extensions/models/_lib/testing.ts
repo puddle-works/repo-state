@@ -17,6 +17,8 @@ const CLEAN = {
 };
 // The code under test runs git with the environment it was started in.
 for (const [name, value] of Object.entries(CLEAN)) Deno.env.set(name, value);
+// With this set, a plain git status wouldn't touch the index either.
+Deno.env.delete("GIT_OPTIONAL_LOCKS");
 
 /** Run git in a folder and give back what it printed; a failure throws. */
 export async function git(cwd: string, ...args: string[]): Promise<string> {
