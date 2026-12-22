@@ -3,7 +3,8 @@
  *
  * For one local git checkout, answer its branch and head, whether it is clean, its worktrees, how it stands against its upstream on GitHub and its open pull request and issue counts, and keep each answer as a snapshot, without fetching, changing the checkout or calling a model.
  *
- * Output: One snapshot per run: the checkout's path; its branch, or that no branch is checked out; the head SHA and subject; clean, or the counts and names of changed and untracked files, up to 50 names in all and how many more there are; every worktree with its branch, and whether its folder is missing; its standing against the branch's upstream on GitHub, read with git ls-remote and never fetched: same, ahead, behind or diverged with counts, "remote has commits not fetched" when that commit is not in the local repo, no upstream, or the upstream branch is no longer there; and the open pull request and issue counts read with gh, or that they are unavailable. A remote that cannot be read is reported as such and the rest is still answered. A directory that does not exist or is not the top of a git checkout is answered "That is not a git checkout."
+ * Output: one snapshot per run, or no items when there is no such checkout. See
+ * `SnapshotSchema`.
  *
  * Out of scope:
  * - git fetch, pull, stash or any change to the checkout or its refs
@@ -297,7 +298,7 @@ export const model = {
   resources: {
     result: {
       description:
-        'One snapshot per run: the checkout\'s path; its branch, or that no branch is checked out; the head SHA and subject; clean, or the counts and names of changed and untracked files, up to 50 names in all and how many more there are; every worktree with its branch, and whether its folder is missing; its standing against the branch\'s upstream on GitHub, read with git ls-remote and never fetched: same, ahead, behind or diverged with counts, "remote has commits not fetched" when that commit is not in the local repo, no upstream, or the upstream branch is no longer there; and the open pull request and issue counts read with gh, or that they are unavailable. A remote that cannot be read is reported as such and the rest is still answered. A directory that does not exist or is not the top of a git checkout is answered "That is not a git checkout."',
+        "One snapshot per run: the checkout's branch, head, changed and untracked files, worktrees, standing against its upstream and open pull request and issue counts. No items when there is no such checkout.",
       schema: ResultSchema,
       lifetime: "infinite" as const,
       // Every checkout's snapshots share this name.
